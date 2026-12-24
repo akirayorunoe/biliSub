@@ -122,6 +122,8 @@
           .menu button { all:unset; display:block; width:100%; box-sizing:border-box; padding:12px 14px; cursor:pointer; }
           .menu button:hover, .menu button:active { background:rgba(255,255,255,.1); }
           .row { display:flex; gap:6px; align-items:center; }
+          .pill:not(.dl) { touch-action:none; cursor:grab; }
+          .dragging .pill { cursor:grabbing; opacity:.85; }
           .dl { flex:none; }
           .full { white-space:normal; padding:10px 14px; color:#ccc; border-bottom:1px solid rgba(255,255,255,.12); font-size:12px; }
         </style>
@@ -143,7 +145,10 @@
         menu.classList.remove('open');
         Player.openDownload().catch((err) => this.status(`Lỗi tải: ${err.message}`, 'err'));
       });
-      this.pillRoot.querySelector('.pill:not(.dl)').addEventListener('click', () => {
+      const handle = this.pillRoot.querySelector('.pill:not(.dl)');
+      const dragged = this.makeDraggable(handle);
+      handle.addEventListener('click', () => {
+        if (dragged()) return;
         menu.classList.toggle('open');
         this.updateModeLabel();
       });
@@ -170,6 +175,64 @@
         }
       });
       document.documentElement.appendChild(this.pill);
+      this.restorePos();
+      window.addEventListener('resize', () => this.clampPos());
+    },
+
+    // Drag the pill anywhere (mouse + touch); position saved per site.
+    POS_KEY: 'bilisub:pillPos',
+    makeDraggable(handle) {
+      let start = null;
+      let moved = false;
+      handle.addEventListener('pointerdown', (e) => {
+        if (e.button > 0) return;
+        const r = this.pill.getBoundingClientRect();
+        start = { x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+        moved = false;
+        handle.setPointerCapture(e.pointerId);
+      });
+      handle.addEventListener('pointermove', (e) => {
+        if (!start) return;
+        const dx = e.clientX - start.x;
+        const dy = e.clientY - start.y;
+        if (!moved && Math.hypot(dx, dy) < 6) return;
+        moved = true;
+        this.pillRoot.querySelector('.wrap').classList.add('dragging');
+        this.setPos(start.left + dx, start.top + dy);
+      });
+      const end = () => {
+        if (!start) return;
+        start = null;
+        this.pillRoot.querySelector('.wrap').classList.remove('dragging');
+        if (moved) {
+          const r = this.pill.getBoundingClientRect();
+          try { localStorage.setItem(this.POS_KEY, JSON.stringify({ x: r.left / innerWidth, y: r.bottom / innerHeight })); } catch {}
+        }
+      };
+      handle.addEventListener('pointerup', end);
+      handle.addEventListener('pointercancel', end);
+      // Returns true once right after a drag so the click doesn't open the menu.
+      return () => { const m = moved; moved = false; return m; };
+    },
+    setPos(left, top) {
+      const r = this.pill.getBoundingClientRect();
+      const x = Math.max(0, Math.min(innerWidth - r.width, left));
+      const y = Math.max(0, Math.min(innerHeight - r.height, top));
+      // Anchor by bottom so the menu keeps opening upward.
+      this.pill.style.left = `${x}px`;
+      this.pill.style.bottom = `${innerHeight - (y + r.height)}px`;
+    },
+    restorePos() {
+      try {
+        const p = JSON.parse(localStorage.getItem(this.POS_KEY) || 'null');
+        if (!p) return;
+        const r = this.pill.getBoundingClientRect();
+        this.setPos(p.x * innerWidth, p.y * innerHeight - r.height);
+      } catch {}
+    },
+    clampPos() {
+      const r = this.pill.getBoundingClientRect();
+      this.setPos(r.left, r.top);
     },
     updateModeLabel() {
       const b = this.pillRoot?.querySelector('[data-a="mode"]');
@@ -180,6 +243,7 @@
       this.pillRoot.querySelector('.dot').className = `dot ${kind}`;
       this.pillRoot.querySelector('.txt').textContent = `译 · ${text}`;
       this.pillRoot.querySelector('.full').textContent = text;
+      this.clampPos();
     },
 
     attach(video) {

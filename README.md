@@ -36,8 +36,10 @@
 
 ## 📦 Cài đặt
 
-### Cách 1 – Tải bản build sẵn
-Vào trang **Releases** của repo, tải `bilisub_translate-x.y.z.zip` (Chrome/Edge) hoặc `.xpi` (Firefox / Android).
+### Cách 1 – Tải bản build sẵn (Chrome / Edge)
+Vào **[Releases](https://github.com/akirayorunoe/biliSub/releases/latest)**, tải `bilisub_translate-x.y.z.zip`, **giải nén**, rồi làm theo bước *Load unpacked* bên dưới (chọn thư mục vừa giải nén).
+
+File `.xpi` cho Firefox / Android chỉ có trong Release khi repo đã cấu hình khóa ký AMO. Nếu chưa có, bạn tự ký miễn phí theo [docs/ANDROID.md](docs/ANDROID.md#1-ký-xpi-miễn-phí-qua-amo).
 
 ### Cách 2 – Build từ mã nguồn
 Cần [Node.js](https://nodejs.org) ≥ 18 và Git.
@@ -149,6 +151,12 @@ Mẹo: trên điện thoại nên chọn **720P/480P**. Chế độ ghi cứng �
 
 ## 🔒 Quyền riêng tư
 Không có server riêng, không thu thập dữ liệu. Phụ đề chỉ được gửi tới bộ dịch **bạn chọn**. API key lưu trong `storage.local` của trình duyệt. Chi tiết: [PRIVACY.md](PRIVACY.md).
+
+## 🚀 Phát hành (maintainer)
+1. Tăng `version` ở `manifest.json` và `package.json`, rồi commit.
+2. `git tag v<version> && git push origin v<version>`
+3. GitHub Actions ([release.yml](.github/workflows/release.yml)) tự test, build và tạo Release kèm file `.zip`.
+4. *(Tùy chọn)* Thêm secrets `AMO_JWT_ISSUER` và `AMO_JWT_SECRET` (*Settings → Secrets and variables → Actions*) để Release kèm thêm file `.xpi` đã ký cho Firefox/Android.
 
 ## 🛠️ Phát triển
 

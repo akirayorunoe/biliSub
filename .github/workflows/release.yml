@@ -1,0 +1,62 @@
+name: Release
+
+# Push a tag matching the manifest version to publish a release:
+#   git tag v0.2.0 && git push origin v0.2.0
+# Optional: add repo secrets AMO_JWT_ISSUER / AMO_JWT_SECRET
+# (https://addons.mozilla.org/developers/addon/api/key/) to also attach a signed .xpi
+# for Firefox desktop / Firefox Android.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+      WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Check tag matches manifest version
+        run: |
+          V=$(node -p "require('./manifest.json').version")
+          [ "v$V" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME != manifest v$V"; exit 1; }
+
+      - run: npm ci
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+
+      - name: Sign .xpi via AMO (unlisted, only if secrets are set)
+        if: env.WEB_EXT_API_KEY != ''
+        continue-on-error: true
+        run: |
+          git archive -o source-code.zip HEAD
+          npx web-ext sign --channel=unlisted --upload-source-code=source-code.zip --approval-timeout=900000
+          rm -f source-code.zip
+
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            web-ext-artifacts/*.zip
+            web-ext-artifacts/*.xpi
+          fail_on_unmatched_files: false
+          generate_release_notes: true
+          body: |
+            ## Tải về
+            | File | Dùng cho |
+            |---|---|
+            | `bilisub_translate-*.zip` | **Chrome / Edge / Brave / Opera**: giải nén → `chrome://extensions` → bật Developer mode → **Load unpacked** → chọn thư mục vừa giải nén |
+            | `*.xpi` *(nếu có)* | **Firefox desktop / Firefox Android**: bản đã ký. Android: Settings → About Firefox → chạm logo 5 lần → *Install add-on from file* |
+
+            Chưa có `.xpi`? Firefox chỉ cài bản đã ký, hãy tự ký miễn phí theo [docs/ANDROID.md](https://github.com/${{ github.repository }}/blob/main/docs/ANDROID.md).

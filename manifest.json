@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BiliSub Translate",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Dịch phụ đề video Bilibili theo ngữ cảnh bằng Gemini / ChatGPT Web / Google – song ngữ, chạy cả trên Firefox Android.",
   "icons": { "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "permissions": ["storage", "declarativeNetRequestWithHostAccess"],

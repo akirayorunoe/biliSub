@@ -121,6 +121,8 @@
           .menu.open { display:block; }
           .menu button { all:unset; display:block; width:100%; box-sizing:border-box; padding:12px 14px; cursor:pointer; }
           .menu button:hover, .menu button:active { background:rgba(255,255,255,.1); }
+          .row { display:flex; gap:6px; align-items:center; }
+          .dl { flex:none; }
           .full { white-space:normal; padding:10px 14px; color:#ccc; border-bottom:1px solid rgba(255,255,255,.12); font-size:12px; }
         </style>
         <div class="wrap">
@@ -131,10 +133,17 @@
             <button data-a="retry">↻ Dịch lại video này</button>
             <button data-a="options">⚙ Cài đặt</button>
           </div>
-          <div class="pill"><span class="dot"></span><span class="txt">译</span></div>
+          <div class="row">
+            <div class="pill" title="Menu BiliSub"><span class="dot"></span><span class="txt">译</span></div>
+            <div class="pill dl" data-a="download" title="Tải video kèm phụ đề dịch">⬇ Tải</div>
+          </div>
         </div>`;
       const menu = this.pillRoot.querySelector('.menu');
-      this.pillRoot.querySelector('.pill').addEventListener('click', () => {
+      this.pillRoot.querySelector('.dl').addEventListener('click', () => {
+        menu.classList.remove('open');
+        Player.openDownload().catch((err) => this.status(`Lỗi tải: ${err.message}`, 'err'));
+      });
+      this.pillRoot.querySelector('.pill:not(.dl)').addEventListener('click', () => {
         menu.classList.toggle('open');
         this.updateModeLabel();
       });
@@ -169,7 +178,7 @@
     status(text, kind = 'run') {
       this.ensurePill();
       this.pillRoot.querySelector('.dot').className = `dot ${kind}`;
-      this.pillRoot.querySelector('.txt').textContent = text;
+      this.pillRoot.querySelector('.txt').textContent = `译 · ${text}`;
       this.pillRoot.querySelector('.full').textContent = text;
     },
 

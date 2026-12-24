@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BiliSub Translate – Cài đặt</title>
+  <style>
+    :root { --bg:#f6f7f9; --card:#fff; --fg:#1b1d21; --muted:#5f6670; --line:#dfe3e8; --acc:#00a1d6; --err:#d93b3b; --ok:#1e9e5a; }
+    @media (prefers-color-scheme: dark) { :root { --bg:#15171a; --card:#1e2125; --fg:#e8eaed; --muted:#9aa1ab; --line:#30353b; } }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; min-width:340px; }
+    main { max-width:640px; margin:0 auto; padding:16px; }
+    h1 { font-size:18px; margin:4px 0 12px; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+    h2 { font-size:14px; margin:0 0 10px; }
+    label { display:block; margin:10px 0 4px; font-weight:600; font-size:13px; }
+    input[type=text], input[type=password], select, textarea { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); font:inherit; min-height:42px; }
+    textarea { min-height:80px; resize:vertical; }
+    .hint { color:var(--muted); font-size:12px; margin-top:4px; }
+    .hint a { color:var(--acc); }
+    .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .check { display:flex; gap:8px; align-items:center; margin-top:10px; font-weight:400; }
+    button { min-height:42px; padding:0 16px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--fg); font:inherit; cursor:pointer; }
+    button.primary { background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; }
+    .msg { margin-top:10px; white-space:pre-wrap; font-size:13px; }
+    .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
+    .p { display:none; } .p.on { display:block; }
+    .warn { display:none; border-color:var(--err); } .warn.on { display:block; }
+    .sticky { position:sticky; bottom:0; background:var(--bg); padding:10px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>BiliSub Translate</h1>
+
+  <section class="warn" id="permWarn">
+    <h2>Cần cấp quyền truy cập trang</h2>
+    <div class="hint">Firefox yêu cầu bạn tự cấp quyền cho các trang Bilibili / API dịch.</div>
+    <div class="row" style="margin-top:8px"><button id="grant" class="primary">Cấp quyền</button></div>
+  </section>
+
+  <section>
+    <h2>Dịch</h2>
+    <label for="targetLang">Ngôn ngữ đích</label>
+    <select id="targetLang"></select>
+
+    <label for="provider">Bộ dịch</label>
+    <select id="provider"></select>
+
+    <div class="p" data-p="gemini">
+      <label for="geminiKey">Gemini API key</label>
+      <input id="geminiKey" type="password" autocomplete="off" placeholder="AIza…">
+      <div class="hint">Miễn phí, không cần thẻ: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Dịch theo ngữ cảnh cả video, rất sát nghĩa.</div>
+      <label for="geminiModel">Model</label>
+      <input id="geminiModel" type="text" list="geminiModels">
+      <datalist id="geminiModels"><option value="gemini-flash-latest"><option value="gemini-2.5-flash"><option value="gemini-2.5-flash-lite"><option value="gemini-flash-lite-latest"></datalist>
+      <div class="hint">Bị giới hạn lượt (429)? Đổi sang bản <code>flash-lite</code>, bản này cho nhiều lượt miễn phí hơn.</div>
+    </div>
+
+    <div class="p" data-p="chatgpt-web">
+      <div class="hint" style="margin-top:8px">
+        Dùng tài khoản ChatGPT (kể cả gói Free) đang đăng nhập trong trình duyệt này. Extension sẽ mở một tab <b>chatgpt.com</b> ở chế độ chat tạm thời (không lưu lịch sử), gửi phụ đề theo từng đợt trong <b>cùng một cuộc hội thoại</b> nên ChatGPT nhớ ngữ cảnh cả video.<br>
+        • Hãy đăng nhập <a href="https://chatgpt.com" target="_blank">chatgpt.com</a> trước, và đừng đóng tab đó khi đang dịch.<br>
+        • Tự động hóa giao diện web là vùng xám trong điều khoản của OpenAI; tài khoản Free cũng bị giới hạn số lượt. Khi lỗi, extension tự chuyển sang Google Translate.
+      </div>
+    </div>
+
+    <div class="p" data-p="openai">
+      <label for="openaiBase">Base URL</label>
+      <input id="openaiBase" type="text" placeholder="https://api.groq.com/openai/v1">
+      <div class="hint">Gợi ý miễn phí: Groq <code>https://api.groq.com/openai/v1</code> · OpenRouter <code>https://openrouter.ai/api/v1</code> (model có đuôi <code>:free</code>) · Ollama <code>http://localhost:11434/v1</code> · hoặc proxy ChatGPT web tự host như chat2api.</div>
+      <label for="openaiKey">API key</label>
+      <input id="openaiKey" type="password" autocomplete="off">
+      <label for="openaiModel">Model</label>
+      <input id="openaiModel" type="text" placeholder="llama-3.3-70b-versatile">
+    </div>
+
+    <label class="check"><input type="checkbox" id="fallbackGoogle"> Tự chuyển sang Google Translate khi bộ dịch chính lỗi</label>
+
+    <label for="glossary">Từ điển thuật ngữ (tùy chọn)</label>
+    <textarea id="glossary" placeholder="原神 = Genshin Impact&#10;UP主 = uploader"></textarea>
+    <div class="row" style="margin-top:10px"><button id="test">Dịch thử</button></div>
+    <div class="msg" id="testMsg"></div>
+  </section>
+
+  <section>
+    <h2>Video không có phụ đề</h2>
+    <label for="groqKey">Groq API key (Whisper nhận dạng giọng nói)</label>
+    <input id="groqKey" type="password" autocomplete="off" placeholder="gsk_…">
+    <div class="hint">Miễn phí tại <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a>. Chỉ dùng khi video không có phụ đề CC/AI (đăng nhập Bilibili để có phụ đề AI). Giới hạn khoảng 50 phút audio cho mỗi video.</div>
+  </section>
+
+  <section>
+    <h2>Hiển thị</h2>
+    <label for="displayMode">Chế độ</label>
+    <select id="displayMode">
+      <option value="both">Song ngữ (bản dịch + bản gốc)</option>
+      <option value="translation">Chỉ bản dịch</option>
+      <option value="off">Tắt phụ đề</option>
+    </select>
+    <label for="fontScale">Cỡ chữ: <span id="fontScaleVal"></span></label>
+    <input id="fontScale" type="range" min="0.6" max="2" step="0.1" style="width:100%">
+    <label class="check"><input type="checkbox" id="enabled"> Bật extension</label>
+    <div class="row" style="margin-top:10px"><button id="clearCache">Xóa bộ nhớ đệm bản dịch</button></div>
+  </section>
+
+  <div class="sticky row"><button id="save" class="primary">Lưu</button><span class="msg" id="saveMsg"></span></div>
+</main>
+<script type="module" src="options.js"></script>
+</body>
+</html>

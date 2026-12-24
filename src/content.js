@@ -272,9 +272,22 @@
       }
     },
 
+    async loadInfo(vid) {
+      const info = await Bili.view(vid.id);
+      const page = info.pages?.find((p) => p.page === vid.p) || info.pages?.[0] || { cid: info.cid };
+      const meta = { title: info.title + (info.pages?.length > 1 && page.part ? ` – ${page.part}` : ''), desc: info.desc };
+      return { info, page, meta, dl: { bvid: info.bvid, cid: page.cid, meta } };
+    },
+
     async openDownload() {
+      // Download must work even if subtitle loading failed or translation is disabled.
+      if (!this.info) {
+        const vid = Bili.parseId();
+        if (!vid) throw new Error('Trang này không phải trang video');
+        UI.status('Đang lấy thông tin video…');
+        this.info = (await this.loadInfo(vid)).dl;
+      }
       const info = this.info;
-      if (!info) throw new Error('Chưa nhận diện được video');
       UI.status('Đang lấy danh sách chất lượng…');
       const streams = await Bili.streams(info.bvid, info.cid);
       const c = this.current;
@@ -308,14 +321,12 @@
       const token = this.token;
       const alive = () => token === this.token;
       UI.settings = await send('getSettings');
-      if (!UI.settings.enabled) { UI.status('Đã tắt', 'err'); return; }
+      if (!UI.settings.enabled) { UI.status('Dịch đang tắt (vẫn tải video được trong menu)', 'err'); return; }
       UI.status('Đang lấy thông tin video…');
 
-      const info = await Bili.view(vid.id);
-      const page = info.pages?.find((p) => p.page === vid.p) || info.pages?.[0] || { cid: info.cid };
-      const meta = { title: info.title + (info.pages?.length > 1 && page.part ? ` – ${page.part}` : ''), desc: info.desc };
+      const { info, page, meta, dl } = await this.loadInfo(vid);
       if (!alive()) return;
-      this.info = { bvid: info.bvid, cid: page.cid, meta };
+      this.info = dl;
 
       let cues = null;
       let source = '';

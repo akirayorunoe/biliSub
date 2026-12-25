@@ -1,20 +1,20 @@
 // Speech-to-text fallback for videos with no subtitles: Groq Whisper (free tier, whisper-large-v3).
-import { ensureRefererRule } from './bili-net.js';
+import { ensureRefererRule, fetchCdnBytes } from './bili-net.js';
 
 const MAX_BYTES = 25 * 1024 * 1024; // Groq free tier upload limit
 
 async function download(urls) {
-  let lastErr;
-  for (const url of urls) {
-    try {
-      const res = await fetch(url.replace(/^http:/, 'https:'));
-      if (!res.ok) throw new Error(`audio HTTP ${res.status}`);
-      const blob = await res.blob();
-      if (blob.size > MAX_BYTES) throw new Error(`Audio ${(blob.size / 1048576).toFixed(1)}MB vượt giới hạn 25MB của Groq free (video quá dài)`);
-      return blob;
-    } catch (e) { lastErr = e; if (/vượt giới hạn/.test(e.message)) throw e; }
+  let bytes;
+  try {
+    bytes = await fetchCdnBytes(urls, {
+      onSize: (n) => {
+        if (n > MAX_BYTES) throw new Error(`Audio ${(n / 1048576).toFixed(1)}MB vượt giới hạn 25MB của Groq free (video quá dài)`);
+      },
+    });
+  } catch (e) {
+    throw e.fatal ? e : new Error(`Tải audio thất bại: ${e.message}`);
   }
-  throw lastErr || new Error('No audio URL');
+  return new Blob([bytes], { type: 'audio/mp4' });
 }
 
 export async function transcribe({ urls, language }, groqKey) {

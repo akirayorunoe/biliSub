@@ -1,6 +1,6 @@
 {
   "name": "bilisub-translate",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "private": true,
   "type": "module",
   "description": "Free browser extension: context-aware AI translation of Bilibili subtitles + download with embedded subtitles. Chrome/Edge/Firefox desktop and Firefox Android.",

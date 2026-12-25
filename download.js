@@ -2,7 +2,7 @@
 import { FFmpeg } from './vendor/ffmpeg/ffmpeg/index.js';
 import { api, getSettings, LANGS } from './src/settings.js';
 import { toSrt, toAss, PICK, ISO639_2, safeFilename } from './src/subformat.js';
-import { ensureRefererRule } from './src/bili-net.js';
+import { ensureRefererRule, fetchCdnBytes } from './src/bili-net.js';
 
 const $ = (id) => document.getElementById(id);
 const isMobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
@@ -122,29 +122,11 @@ $('start').disabled = false;
 
 // ---------- network ----------
 async function fetchBytes(urls, onProgress) {
-  let lastErr;
-  for (const raw of urls) {
-    try {
-      const res = await fetch(raw.replace(/^http:/, 'https:'));
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const total = Number(res.headers.get('content-length')) || 0;
-      const reader = res.body.getReader();
-      const chunks = [];
-      let got = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        got += value.length;
-        onProgress(got, total);
-      }
-      const out = new Uint8Array(got);
-      let off = 0;
-      for (const c of chunks) { out.set(c, off); off += c.length; }
-      return out;
-    } catch (e) { lastErr = e; log(`! ${raw.slice(0, 60)}… ${e.message}`); }
+  try {
+    return await fetchCdnBytes(urls, { onProgress, onError: (url, e) => log(`! ${url.slice(0, 60)}… ${e.message}`) });
+  } catch (e) {
+    throw new Error(`Tải luồng thất bại: ${e.message}`);
   }
-  throw new Error(`Tải luồng thất bại: ${lastErr?.message}`);
 }
 
 async function fetchFont(f) {
